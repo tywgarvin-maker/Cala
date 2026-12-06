@@ -14,6 +14,7 @@ on:
       - 'foundation-flat.js'
       - 'house-art.js'
       - 'house-art-v2.js'
+      - 'house-massing-v3.js'
       - 'art/**'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
@@ -120,11 +121,24 @@ jobs:
               page.write_text(text)
           PY
           fi
+          # Connected-building massing supersedes the previous house-art layers.
+          if [ -f house-massing-v3.js ]; then
+            cp house-massing-v3.js _site/house-massing-v3.js
+            python3 - <<'PY'
+          from pathlib import Path
+          page=Path('_site/index.html')
+          text=page.read_text()
+          if 'src="house-massing-v3.js"' not in text:
+              text=text.replace('</body>', '<script src="house-massing-v3.js"></script><script>draw();</script></body>')
+              page.write_text(text)
+          PY
+          fi
           touch _site/.nojekyll
           test -s _site/index.html
           test -s _site/cala.js
           # Fail the publish if the architecture renderer is syntactically invalid.
           if [ -f _site/house-art-v2.js ]; then node --check _site/house-art-v2.js; fi
+          if [ -f _site/house-massing-v3.js ]; then node --check _site/house-massing-v3.js; fi
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website
